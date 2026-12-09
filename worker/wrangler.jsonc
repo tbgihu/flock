@@ -1,0 +1,19 @@
+// Flock's worker: one Durable Object per set of Macs passes their sealed samples and keeps their sealed records.
+// For development: `npm run dev` runs it on this Mac. Flock itself uploads src/ with the same settings
+// (Sources/Core/Cloudflare.swift), to https://flock.<your subdomain>.workers.dev.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "flock",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // The one room this server serves; Flock sets it when it sets the server up. Empty, it refuses every Mac:
+  // `npm run dev -- --var ROOM:<room>` serves the room of a join code (JoinKey.room).
+  "vars": { "ROOM": "" },
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "Room" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "observability": { "enabled": false }
+}
