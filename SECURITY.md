@@ -1,8 +1,14 @@
 # Security
 
+## Reporting a vulnerability
+
 Please report a vulnerability privately through
 [GitHub's security advisories](https://github.com/tbgihu/flock/security/advisories/new), not in a public issue.
 Include what you found, how to reproduce it, and the commit you tested.
+
+## Supported versions
+
+Only the newest release, and the newest commit on `main`, which Flock updates itself to.
 
 ## How your Macs are protected
 
@@ -49,3 +55,32 @@ Include what you found, how to reproduce it, and the commit you tested.
   flocks.
   Every Mac holding it is equal. To change it, choose **Disconnect…** on every Mac and start again with
   **Set Up Server…**, which starts your server over.
+
+## Updates
+
+Flock updates itself every 2 hours unless updates are set to Manually, and when you click **Check for Updates**, and
+only to what the publisher signed:
+
+- A copy installed from the disk image fetches the newest release's `SHA256SUMS` and its signature from GitHub
+  (`github.com`, and the download host it redirects to). On its first update it pins the signers file inside its
+  bundle to `~/Library/Application Support/Flock/allowed_signers`, yours and writable by you alone. From then on it
+  takes a release only when `ssh-keygen` verifies that signature against the pinned copy, for files, the release is
+  newer than itself, and the disk image it downloads matches the signed checksum and holds Flock at that version
+  with a valid code signature. It then replaces itself in place.
+- A copy built from source runs `git fetch` in its clone. `make install` pins the clone's `Support/allowed_signers`
+  the same way, and an update builds and installs only when every new commit verifies against the pinned copy with
+  git's own SSH signature support, with no settings from the clone or what it fetched, and none changes the signers
+  file.
+- Anything else is refused before any of it is built or opened, and Settings says **Update not installed: not signed
+  by a trusted key**. No update changes the pinned copy: only removing it and installing again pins another.
+
+Both kinds install to `/Applications/Flock.app` and share the pinned copy, which stays when one kind replaces the
+other there. One kind is installed at a time, recorded in the copy's `Info.plist` and in
+`~/Library/Application Support/Flock/install-channel`, and only you switch it: `make install` replaces a release
+only with `SWITCH=1`, and a release opened where a build from source is installed asks before it replaces it. Each prepares its updates in a folder of its own, `~/Library/Caches/Flock/update-source` or
+`update-release`. Move to Applications, offered when Flock runs from the disk image, checks its copy with `codesign
+--verify --strict` before it opens it, and clears the quarantine flag of that copy only.
+
+A release is signed ad hoc, with the hardened runtime, and the same commit builds the same app: at a release's
+commit, with the same Xcode, `RELEASE=1 scripts/build.sh` builds `build/Flock.app` with the same `CDHash` that
+`codesign -dvvv` prints for the one in the disk image.
